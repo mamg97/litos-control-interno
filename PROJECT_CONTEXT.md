@@ -1,6 +1,16 @@
 # LITOS project context
 
-Updated: 2026-09-21
+Updated: 2026-12-20
+
+## M7 publication recovery (2026-12-20)
+
+The two formerly pending delivery checks for 7904 and 7923 now reflect the
+verified final workbooks. In each workbook, the internal order number matched,
+the separate boxed FECHA differed from the order header and agreed with the
+ledger, and the final total matched both price columns to the cent. The M7
+checks require that evidence to propagate, including a distinct final document
+link. These comparisons apply only to the two reviewed orders. The existing
+manual conflict and missing-date protections remain in force.
 
 ## Purpose
 
