@@ -1,6 +1,24 @@
 # LITOS privacy status
 
-Updated: 2026-09-18
+Updated: 2026-12-29
+
+## Public labels and restricted files
+
+The static dashboard and its JSON are deliberately public. The master, Drive
+files and private descriptions stay in Google. Financial amounts, dates and
+running balances are retained in the public view.
+
+M7 filters the text **before** writing JSON. It uses workshop vocabulary and
+structured dates and references. Unknown descriptions receive a neutral label.
+Extend the vocabulary only with technical terms and synthetic regression tests.
+The staging check rejects unfiltered rows without printing their contents.
+
+Drive links retain the document destination. Account and tracking parameters
+are removed. Three inaccessible destinations are withheld by exact ID digest,
+so a verified replacement can appear without suppressing a whole order.
+Drive enforces file access. Check individual file permissions and shared
+folders against the two authorized accounts when adding or replacing links.
+The label filter does not change Drive permissions.
 
 ## Objective
 
