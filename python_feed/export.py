@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 from feed import build_payload, build_sheets_service, payload_hash
+from public_labels import public_link, public_text
 
 EXPENSE_KEYS = frozenset({"month", "category", "amount", "nature", "source", "invoiceDate", "reference", "emailEvidence", "folderUrl", "documentUrl"})
 EXPENSE_LINK_KEYS = frozenset({"folderUrl", "documentUrl"})
@@ -36,7 +37,6 @@ RECORD_KEYS = frozenset({
 
 # Explicit direct identifiers are never permitted in plain-text public values.
 # Any suspicious data stops publication rather than silently leaking.
-import re
 EMAIL_PATTERN = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
 IDENTITY_PATTERN = re.compile(
     r"\b(?:DNI|NIE|NIF|IBAN|TITULAR|CLIENTE\s*:\s*|NOMBRE\s*:\s*|APELLIDOS\s*:\s*)\b",
@@ -59,32 +59,12 @@ def _assert_no_direct_identifiers(obj: Any, *, path: str = "") -> None:
             f"Public feed privacy guard: potential direct identifier at {path}"
         )
 
-ALLOWED_GOOGLE_DOCUMENT_HOSTS = frozenset(
-    {
-        "drive.google.com",
-        "docs.google.com",
-    }
-)
-
 
 def _is_url(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     lowered = value.strip().lower()
     return lowered.startswith("http://") or lowered.startswith("https://")
-
-
-def _is_allowed_google_document_url(value: Any) -> bool:
-    if not isinstance(value, str):
-        return False
-    try:
-        parsed = urlparse(value.strip())
-    except ValueError:
-        return False
-    return (
-        parsed.scheme.lower() == "https"
-        and (parsed.hostname or "").lower() in ALLOWED_GOOGLE_DOCUMENT_HOSTS
-    )
 
 
 def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -106,16 +86,9 @@ def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
                 "Public feed privacy guard: unexpected order record field(s): "
                 + ", ".join(sorted(extra))
             )
-        record = {key: raw_record.get(key, "") for key in RECORD_KEYS}
+        record = public_text({key: raw_record.get(key, "") for key in RECORD_KEYS})
         for key in DOCUMENT_LINK_KEYS:
-            value = record.get(key)
-            if value in (None, ""):
-                record[key] = ""
-                continue
-            if not _is_allowed_google_document_url(value):
-                raise RuntimeError(
-                    f"Public feed privacy guard: non-Google document URL in field {key}"
-                )
+            record[key] = public_link(record.get(key))
         sanitized_records.append(record)
 
     sanitized_expenses: list[dict[str, Any]] = []
@@ -127,22 +100,10 @@ def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
             raise RuntimeError(
                 "Public feed privacy guard: unexpected expense fields: " + ", ".join(sorted(extra))
             )
+        public_expense = public_text({key: raw_expense.get(key) for key in EXPENSE_KEYS})
         for key in EXPENSE_LINK_KEYS:
-            value = raw_expense.get(key)
-            if value in (None, ""):
-                continue
-            if not _is_allowed_google_document_url(value):
-                raise RuntimeError(
-                    f"Public feed privacy guard: non-Google supplier link at expense {index}, field {key}"
-                )
-        public_expense = {key: raw_expense.get(key) for key in EXPENSE_KEYS}
-        # Source labels and email evidence are free text from private documents.
-        # They can contain natural-person names even without an email or ID.
-        # Preserve financial amounts and operational metadata, not identities.
-        if public_expense.get("source"):
-            public_expense["source"] = "Proveedor/servicio (identidad reservada)"
-        if public_expense.get("emailEvidence"):
-            public_expense["emailEvidence"] = "Evidencia documental privada"
+            if public_expense.get(key) is not None:
+                public_expense[key] = public_link(public_expense[key])
         sanitized_expenses.append(public_expense)
 
     sanitized_movements: list[dict[str, Any]] = []
@@ -154,7 +115,7 @@ def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
             raise RuntimeError(
                 "Public feed privacy guard: unexpected movement fields: " + ", ".join(sorted(extra))
             )
-        sanitized_movements.append({key: raw_movement.get(key) for key in MOVEMENT_KEYS})
+        sanitized_movements.append(public_text({key: raw_movement.get(key) for key in MOVEMENT_KEYS}))
 
     sanitized = {
         "version": 12,
@@ -164,7 +125,6 @@ def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "movements": sanitized_movements,
     }
     assert_public_payload_safe(sanitized)
-    _assert_no_direct_identifiers(sanitized)
     return sanitized
 
 
@@ -188,11 +148,13 @@ def assert_public_payload_safe(payload: dict[str, Any]) -> None:
     for index, record in enumerate(records):
         if not isinstance(record, dict):
             raise RuntimeError(f"Public feed privacy guard: invalid record at index {index}")
+        if set(record) - RECORD_KEYS or public_text(record) != record:
+            raise RuntimeError(f"Public feed privacy guard: unsafe record at index {index}")
         for key in DOCUMENT_LINK_KEYS:
             value = record.get(key)
             if value in (None, ""):
                 continue
-            if not _is_allowed_google_document_url(value):
+            if public_link(value) != value:
                 raise RuntimeError(
                     f"Public feed privacy guard: non-Google document URL at record {index}, field {key}"
                 )
@@ -201,6 +163,8 @@ def assert_public_payload_safe(payload: dict[str, Any]) -> None:
     for index, expense in enumerate(expenses):
         if not isinstance(expense, dict):
             raise RuntimeError(f"Public feed privacy guard: invalid expense at index {index}")
+        if public_text(expense) != expense:
+            raise RuntimeError(f"Public feed privacy guard: unsafe expense at index {index}")
         extra = set(expense) - EXPENSE_KEYS
         if extra:
             raise RuntimeError(
@@ -210,7 +174,7 @@ def assert_public_payload_safe(payload: dict[str, Any]) -> None:
             value = expense.get(key)
             if value in (None, ""):
                 continue
-            if not _is_allowed_google_document_url(value):
+            if public_link(value) != value:
                 raise RuntimeError(
                     f"Public feed privacy guard: non-Google supplier link at expense {index}, field {key}"
                 )
@@ -219,6 +183,8 @@ def assert_public_payload_safe(payload: dict[str, Any]) -> None:
     for index, movement in enumerate(movements):
         if not isinstance(movement, dict):
             raise RuntimeError(f"Public feed privacy guard: invalid movement at index {index}")
+        if public_text(movement) != movement:
+            raise RuntimeError(f"Public feed privacy guard: unsafe movement at index {index}")
         extra = set(movement) - MOVEMENT_KEYS
         if extra:
             raise RuntimeError(
