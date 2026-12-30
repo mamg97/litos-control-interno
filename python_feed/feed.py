@@ -14,6 +14,8 @@ from typing import Any
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
+from billing import aggregate_billing
+
 # Private identities are resolved outside public source.
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -408,11 +410,18 @@ def read_movements(sheets) -> list[dict]:
 
 
 def build_payload(sheets) -> dict:
+    sales = sheets.spreadsheets().values().get(
+        spreadsheetId=MASTER_ID,
+        range="'Facturación taller'!A:H",
+        valueRenderOption="UNFORMATTED_VALUE",
+        dateTimeRenderOption="SERIAL_NUMBER",
+    ).execute()
     return {
         "version": 6,
         "generatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "records": read_operational_records(sheets),
         "expenses": read_expenses(sheets),
+        "billing": aggregate_billing(sales.get("values", [])),
         "movements": read_movements(sheets),
     }
 
@@ -423,6 +432,7 @@ def payload_hash(payload: dict) -> str:
         "version": payload.get("version"),
         "records": payload.get("records", []),
         "expenses": payload.get("expenses", []),
+        "billing": payload.get("billing", []),
         "movements": payload.get("movements", []),
     }
     raw = json.dumps(

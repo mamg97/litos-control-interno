@@ -175,6 +175,57 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
 @media (max-width: 1360px) { .sources-table-wrap { overflow: visible; }.sources-table { min-width: 0; }.sources-table thead { display: none; }.sources-table, .sources-table tbody { display: block; width: 100%; }.sources-table tbody { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; }.sources-table tr { display: grid; gap: .38rem; padding: .95rem; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfc; }.sources-table td { display: block; padding: .13rem 0; border: 0; font-size: .72rem; }.sources-table td::before { display: block; margin-bottom: .12rem; color: var(--ink-soft); font-family: "DM Mono", monospace; font-size: .58rem; letter-spacing: .06em; text-transform: uppercase; }.sources-table td:nth-child(1)::before { content: "Dato"; }.sources-table td:nth-child(2)::before { content: "Origen"; }.sources-table td:nth-child(3)::before { content: "Destino"; }.sources-table td:nth-child(4)::before { content: "Regla"; }.sources-table td:nth-child(5)::before { content: "Automatización"; } }
 @media (max-width: 760px) { .metric-strip { overflow-x: hidden; } .history-desktop-view { display: none; } .history-mobile-view { display: block; } .strategy-journey { grid-template-columns: 1fr; } .strategy-journey a { min-height: 0; } .strategy-step-heading, .strategy-step-heading-actions { grid-template-columns: 2.2rem minmax(0,1fr); } .strategy-step-heading-actions .button { grid-column: 2; justify-self: start; } .app-shell { display: block; }.sidebar { position: fixed; z-index: 14; left: -270px; width: 254px; transition: left .2s; }.sidebar.open { left: 0; box-shadow: 25px 0 50px rgba(0,0,0,.25); }.topbar { height: 64px; padding: 0 1rem; }.mobile-menu { display: inline-grid; width: 33px; height: 33px; place-items: center; border: 0; border-radius: 7px; background: #e6efee; color: var(--deep); }.breadcrumb { flex: 1; margin-left: .4rem; }.private-badge { display: none; }.view { padding: 1.75rem 1rem 3rem; }.page-heading { display: grid; gap: 1rem; }.heading-date { align-self: start; }.kpi-grid, .production-metrics, .privacy-rules, .assumptions-form, .strategy-cards, .strategy-roadmap, .finance-kpis, .finance-form, .sources-table tbody { grid-template-columns: 1fr; }.kpi-card { min-height: 132px; }.filter-row { width: 100%; }.filter-row label { flex: 1; min-width: 125px; }.canvas-wrap, .forecast-canvas-wrap { height: 220px; }.summary-chart-controls { justify-content: flex-start; width: 100%; }.summary-chart-controls.compact-controls { flex-wrap: wrap; }.summary-chart-controls .chart-note { width: 100%; padding-bottom: 0; white-space: normal; }.history-matrix-head { display: grid; align-items: start; }.history-matrix-head label { width: max-content; }.finance-chart-legend { justify-content: flex-start; }.cnc-math { grid-template-columns: 1fr; }.topbar-actions .button { padding: .45rem .6rem; font-size: .72rem; }.connection-status { grid-template-columns: .55rem 1fr; }.connection-status small { grid-column: 2; }.privacy-rules { gap: .8rem; }.finance-sankey { min-height: 430px; }.finance-register-note .eyebrow { grid-column: auto; }.forecast-scope { align-items: flex-start; }.year-folder-links { align-items: flex-start; }.year-folder-links small { flex-basis: 100%; margin-left: 0; } }
 
+.sales-strip:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.25rem 1.45rem;
+  margin-bottom: 1rem;
+  color: white;
+  background: var(--deep);
+  border-radius: 14px;
+}
+.sales-strip h2 { margin: 0; color: white; }
+.sales-strip span { color: #b7d9d4; font-size: .79rem; }
+.sales-strip strong { display: block; font-size: clamp(1.18rem,1.8vw,1.6rem); font-variant-numeric: tabular-nums; }
+.sales-strip .button { border: 0; color: var(--deep); background: var(--teal-light); }
+.sales-strip .button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.ledger-block { margin: 1rem 0 1.5rem; padding: 1.3rem; }
+.ledger-block h2 { scroll-margin-top: 5rem; }
+.ledger-block p, .operating-heading p { color: var(--ink-soft); font-size: .83rem; }
+.ledger-block p { margin: .95rem 0 0; }
+.ledger-block summary { color: var(--teal); margin-top: .9rem; font-size: .86rem; font-weight: 800; cursor: pointer; }
+.period-table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.period-table :is(th,td) { text-align: right; padding: .6rem .5rem; border-bottom: 1px solid var(--line); }
+.period-table th:first-child { text-align: left; }
+.period-table thead th { font-size: .77rem; color: var(--ink-soft); vertical-align: bottom; }
+.period-table tfoot { background: var(--teal-light); color: var(--deep); font-weight: 800; }
+.period-table a, #salesPanel td:last-child { color: var(--teal); font-weight: 800; }
+.period-table td { white-space: nowrap; }
+.period-table tbody tr:hover { background: var(--page); }
+@media (max-width: 1050px) {
+  .sales-strip:not([hidden]) { grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .sales-strip > div:first-child { grid-column: 1 / -1; }
+  .sales-strip .button { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 760px) {
+  .sales-strip:not([hidden]) { padding: 1rem; gap: .7rem .4rem; }
+  .sales-strip span { font-size: .73rem; }
+  .sales-strip strong { font-size: clamp(.98rem,4.7vw,1.25rem); }
+  .sales-strip .button { justify-self: stretch; min-height: 42px; }
+  .ledger-block { padding: 1rem; }
+  .period-table, .period-table tbody, .period-table tfoot { display: block; }
+  .period-table thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .period-table tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem .8rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+  .period-table :is(td,th) { min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .period-table td::before { content: attr(data-label); display: block; color: var(--ink-soft); font-size: .69rem; font-weight: 600; }
+  .period-table :is(td:nth-child(even), td:last-child) { text-align: right; }
+  .period-table th { align-self: end; }
+  .period-table tfoot tr { padding: .75rem; }
+  .period-table #utilityItems th { grid-column: 1/-1; }
+  .period-table #utilityItems td { text-align: left; }
+}
 </style>
   </head>
   <body>
@@ -233,6 +284,16 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
             <div class="heading-date" id="lastUpdate">Actualizando datos</div>
           </div>
 
+          <section class="sales-strip" id="salesStrip" aria-labelledby="salesHeading" hidden>
+            <div>
+              <h2 id="salesHeading">Facturación del taller</h2>
+              <span id="salesScope"></span>
+            </div>
+            <div><span>Base imponible</span><strong id="salesBase"></strong></div>
+            <div><span>Total con impuestos</span><strong id="salesTotal"></strong></div>
+            <button type="button" class="button secondary" id="salesDetails">Ver trimestres</button>
+          </section>
+
           <div class="kpi-grid">
             <article class="kpi-card accent-blue">
               <div class="kpi-label">Pedidos registrados</div>
@@ -245,7 +306,7 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
               <div class="kpi-foot" id="yearOrdersFoot">Pendiente de conexión</div>
             </article>
             <article class="kpi-card accent-blue financial-kpi">
-              <div class="kpi-label">Ingresos del año</div>
+              <div class="kpi-label">Valor de pedidos</div>
               <div class="kpi-value" id="summaryRevenue">—</div>
               <div class="kpi-foot" id="summaryRevenueFoot">Estimación operativa</div>
             </article>
@@ -508,8 +569,8 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
           <div class="page-heading compact">
             <div>
               <p class="eyebrow">FLUJO ECONÓMICO</p>
-              <h1 id="financeHeading">Ingresos y gastos, en un solo flujo.</h1>
-              <p class="page-lead">El año, los trabajos entregados, las entregas a cuenta y los gastos proceden del libro maestro. Los importes del estadillo alimentan la cuenta corriente del cliente y el análisis económico del taller.</p>
+              <h1 id="financeHeading">Ingresos y gastos</h1>
+              <p class="page-lead">El libro de ventas reúne las facturas de todos los clientes. El estadillo recoge los trabajos y cobros de una sola cuenta.</p>
             </div>
             <div class="filter-row finance-period-filter">
               <label>Año operativo <select id="financeYear"><option value="">Cargando años…</option></select></label>
@@ -517,6 +578,19 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
             </div>
           </div>
 
+          <section class="panel ledger-block" id="salesPanel" aria-labelledby="salesTitle" hidden>
+            <h2 id="salesTitle" tabindex="-1">Facturación del taller</h2>
+            <table class="period-table" aria-labelledby="salesTitle">
+              <thead><tr><th scope="col">Periodo</th><th scope="col">Facturas</th><th scope="col">Base imponible</th><th scope="col">IVA</th><th scope="col">Recargo</th><th scope="col">Total con impuestos</th></tr></thead>
+              <tbody id="salesQuarters"></tbody>
+              <tfoot id="salesYear"></tfoot>
+            </table>
+            <p>Importes del libro de ventas, redondeados al cierre de cada periodo. El recargo de equivalencia solo se aplica a las facturas que lo incluyen.</p>
+          </section>
+          <div class="operating-heading">
+            <h2>Actividad por pedidos</h2>
+            <p>El margen operativo se calcula con los trabajos registrados y los gastos del taller. Sumarle la facturación duplicaría ventas.</p>
+          </div>
           <div class="finance-kpis">
             <article><span>Pedidos del periodo</span><strong id="financeOrders">—</strong><small id="financePeriod">Datos operativos pendientes</small></article>
             <article><span>Ingresos de pedidos</span><strong id="financeRevenue">—</strong><small>estadillo cuando consta · estimación si falta</small></article>
@@ -526,7 +600,7 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
 
           <article class="panel chart-panel finance-summary-panel finance-trend-panel">
             <div class="panel-head">
-              <div><p class="eyebrow">EVOLUCIÓN ECONÓMICA</p><h2>Ingresos, gastos y beneficio</h2></div>
+              <div><p class="eyebrow">EVOLUCIÓN ECONÓMICA</p><h2>Valor de pedidos, gastos y margen estimado</h2></div>
               <div class="finance-chart-legend" aria-label="Leyenda del gráfico">
                 <span class="legend-income"><i></i>Ingresos</span>
                 <span class="legend-costs"><i></i>Gastos</span>
@@ -560,6 +634,21 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
             </div>
           </article>
 
+          <section class="panel ledger-block" id="utilitiesPanel" aria-labelledby="utilitiesTitle" hidden>
+            <h2 id="utilitiesTitle">Suministros</h2>
+            <table class="period-table" aria-labelledby="utilitiesTitle">
+              <thead><tr><th scope="col">Suministro</th><th scope="col">Con factura</th><th scope="col">Avisos netos</th><th scope="col">Estimado</th><th scope="col">Total registrado</th><th scope="col">Meses con datos</th></tr></thead>
+              <tbody id="utilitiesRows"></tbody>
+            </table>
+            <p id="utilityCoverage"></p>
+            <details>
+              <summary>Ver importes y justificantes por mes</summary>
+              <table class="period-table" aria-label="Detalle de suministros por mes">
+                <thead><tr><th scope="col">Mes</th><th scope="col">Suministro</th><th scope="col">Origen</th><th scope="col">Importe</th><th scope="col">Documento</th></tr></thead>
+                <tbody id="utilityItems"></tbody>
+              </table>
+            </details>
+          </section>
           <article class="panel supplier-expense-panel">
             <div class="panel-head">
               <div><p class="eyebrow">PROVEEDORES · GASTO REAL</p><h2>Facturas y compras registradas</h2></div>
@@ -613,13 +702,14 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
               <table class="sources-table">
                 <thead><tr><th>Dato</th><th>Origen de recepción</th><th>Destino en el control</th><th>Regla antes de registrar</th><th>Automatización</th></tr></thead>
                 <tbody>
+                  <tr><td><strong>Facturación del taller</strong></td><td>Libro de ventas</td><td>Facturación taller</td><td>Se comprueban las bases, el IVA y los recargos de cada trimestre. Las filas sin importe quedan pendientes.</td><td>Importación revisada y publicación de totales</td></tr>
                   <tr><td><strong>Pedidos del cliente</strong><small>Fichas JPG</small></td><td>Buzón operativo de pedidos · adjuntos JPG</td><td>Pedidos · primero bandeja de revisión</td><td>Extraer ficha, comprobar ID de trabajo y evitar duplicados antes de pasar al maestro.</td><td><span class="source-status pending">Pendiente</span><small>Captura de adjuntos + OCR + revisión</small></td></tr>
-                  <tr><td><strong>Electricidad</strong><small>Gana / Romboc</small></td><td>Buzón de facturación B · remitente validado de Gana Energía</td><td>Gastos · electricidad</td><td>Clasificar PDF por fecha, importe y periodo. Los meses históricos sin documento quedan identificados como media estimada.</td><td><span class="source-status active">Importado</span><small>2 facturas reales + meses históricos estimados</small></td></tr>
-                  <tr><td><strong>Agua y residuos</strong><small>Acciona</small></td><td>Portal de Acciona; las notificaciones no sustituyen a la factura descargada.</td><td>Gastos · agua y residuos</td><td>Incluir solo los suministros del taller. Las facturas trimestrales se reparten entre sus tres meses de servicio.</td><td><span class="source-status active">Importado</span><small>22 facturas trimestrales prorrateadas</small></td></tr>
-                  <tr><td><strong>Internet</strong><small>O2</small></td><td>Buzón de facturación A · facturas O2</td><td>Gastos · internet</td><td>Guardar fecha de emisión, periodo e importe; cualquier hueco histórico queda señalado como estimación.</td><td><span class="source-status active">Importado</span><small>6 facturas reales + meses históricos estimados</small></td></tr>
+                  <tr><td><strong>Electricidad</strong></td><td>Facturas y avisos del proveedor</td><td>Gastos · electricidad</td><td>Registrar los abonos en negativo. Cuando llega el PDF, completar el aviso del mismo periodo sin duplicar el importe.</td><td><span class="source-status active">Importado</span><small>Facturas, avisos con importe y estimaciones</small></td></tr>
+                  <tr><td><strong>Agua y residuos</strong></td><td>Portal de suministro</td><td>Gastos · agua y residuos</td><td>Repartir cada factura trimestral entre los tres meses de servicio. Los avisos sin importe quedan pendientes.</td><td><span class="source-status staged">Parcial</span><small>Faltan facturas del segundo semestre de 2026</small></td></tr>
+                  <tr><td><strong>Internet</strong></td><td>Facturas de fibra del taller</td><td>Gastos · internet</td><td>Comprobar fecha de emisión, periodo e importe antes de sustituir cada estimación.</td><td><span class="source-status active">Importado</span><small>Facturas y estimaciones históricas</small></td></tr>
                   <tr><td><strong>Letras</strong><small>Bronce / inox</small></td><td>Buzón de facturación A · proveedor de letras</td><td>Facturas · letras</td><td>Vincular, cuando sea posible, al ID del trabajo y separar bronce de acero inoxidable.</td><td><span class="source-status pending">Pendiente</span><small>Importación de correo</small></td></tr>
                   <tr><td><strong>Piedra</strong><small>Real cuando existe · estimada si falta</small></td><td>Facturas de proveedor + pedidos + tabla de costes por m²</td><td>Coste directo/material</td><td>El coste directo real validado tiene prioridad. Si no existe, se estima por superficie y coste de compra; las compras de stock no se imputan a un pedido sin evidencia.</td><td><span class="source-status active">Conciliación activa</span><small>Real &gt; estimado &gt; sin dato</small></td></tr>
-                  <tr><td><strong>Consumibles</strong><small>Goma, abrasivos y acabado</small></td><td>Estimación anual conocida + facturas y control de existencias</td><td>Gastos · consumibles</td><td>Contrastar la base anual con compras reales y ajustar cantidades al cierre de cada año.</td><td><span class="source-status staged">Base inicial</span><small>Registro financiero pendiente</small></td></tr>
+                  <tr><td><strong>Consumibles y reparaciones</strong></td><td>Facturas de los dos buzones del taller</td><td>Gastos · compras y mantenimiento</td><td>Las compras de consumibles sustituyen la parte equivalente de la estimación anual. Las reparaciones cuentan como gasto general.</td><td><span class="source-status active">Importado</span><small>Justificantes en Drive privado</small></td></tr>
                 </tbody>
               </table>
             </div>
@@ -628,16 +718,16 @@ h2 { margin-bottom: .45rem; color: var(--deep); font-size: 1.1rem; line-height: 
           <div class="sources-guides">
             <article class="panel source-guide privacy-guide">
               <p class="eyebrow">PRIVACIDAD</p>
-              <h2>El portal muestra la trazabilidad, no las credenciales.</h2>
-              <p>Los nombres personales, correos completos, direcciones, números de contrato y archivos de facturas viven únicamente en el entorno privado. La web solo enseña categorías, fuentes y reglas de control.</p>
+              <h2>Panel público y documentos privados</h2>
+              <p>Cualquier persona puede consultar los importes, movimientos y saldos. La facturación se agrupa por trimestre y año. Los datos personales permanecen en el entorno privado y los justificantes requieren una cuenta autorizada en Drive.</p>
             </article>
             <article class="panel source-guide automation-guide">
-              <p class="eyebrow">ORDEN DE AUTOMATIZACIÓN</p>
+              <p class="eyebrow">REVISIÓN DE FACTURAS</p>
               <ol>
-                <li><span>01</span><p>Crear las pestañas privadas de <strong>Facturas</strong> y <strong>Entradas para revisión</strong>.</p></li>
-                <li><span>02</span><p>Conectar los dos buzones mediante permisos separados y filtrar solo proveedores autorizados.</p></li>
-                <li><span>03</span><p>Enviar adjuntos y OCR a revisión; nunca escribir una factura o pedido sin validar directamente en el maestro.</p></li>
-                <li><span>04</span><p>Incorporar las descargas del portal Acciona y conciliar por periodo al cierre mensual.</p></li>
+                <li><span>01</span><p>Comprobar la fecha, el número y el importe de cada factura en el documento original.</p></li>
+                <li><span>02</span><p>Contrastar los dos buzones con el registro privado para evitar duplicados.</p></li>
+                <li><span>03</span><p>Separar los gastos generales, las existencias y las compras pendientes de asignar.</p></li>
+                <li><span>04</span><p>Cuadrar los totales con el libro de ventas antes de actualizar la facturación.</p></li>
               </ol>
             </article>
           </div>

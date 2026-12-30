@@ -294,6 +294,9 @@ jobs:
           assert isinstance(payload.get('movements'), list) and payload['movements']
           assert isinstance(payload['movements'][-1].get('balance'), (int, float))
           assert_public_payload_safe(payload)
+          # A live rebuild must retain the four reviewed sales periods.
+          sales = {p["quarter"]: p for p in payload["billing"] if p["year"] == 2026}
+          assert set(sales) == {0, 1, 2, 3, 4} and sales[0]["count"] >= 47
 
           # Phase-2026 propagation guard: verify the private-master correction
           # actually reaches the public feed consumed by the website.
@@ -316,14 +319,14 @@ jobs:
 
           # End-to-end supplier-expense checkpoint: both authorized workshop
           # mailboxes have been reconciled into the private master.
-          assert len(payload["expenses"]) >= 275, (
-              f"Expected at least 275 expenses after mailbox reconciliation, got {len(payload['expenses'])}"
+          assert len(payload["expenses"]) >= 303, (
+              f"Expected at least 303 expenses after mailbox reconciliation, got {len(payload['expenses'])}"
           )
           expense_document_links = sum(
               1 for expense in payload["expenses"] if expense.get("documentUrl")
           )
-          assert expense_document_links >= 35, (
-              f"Expected at least 35 archived expense documents, got {expense_document_links}"
+          assert expense_document_links >= 57, (
+              f"Expected at least 57 archived expense documents, got {expense_document_links}"
           )
           record_7869 = by_id.get("7869")
           assert record_7869 is not None, "7869 missing from staged public feed"

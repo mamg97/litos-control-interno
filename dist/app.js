@@ -27,6 +27,7 @@ const emptySummary = {
 
 const state = {
   rows: [],
+  billing: [],
   expenses: [],
   movements: [],
   summary: emptySummary,
@@ -1043,6 +1044,7 @@ function renderSummary() {
   const s = state.summary;
   const connected = state.connected;
   const year = selectedSummaryYear();
+  renderBillingSummary(year);
   const yearRows = rowsForYear(year);
   const finance = calculateFinance(yearRows, year);
   const years = availableDataYears();
@@ -1460,6 +1462,95 @@ function expenseRowsForYear(year) {
   return state.expenses.filter((expense) => expense.month.startsWith(`${year}-`));
 }
 
+const euroAmount = new Intl.NumberFormat("es-ES", {
+  style: "currency", currency: "EUR", useGrouping: "always"
+});
+const amountInCents = (cents) => euroAmount.format(cents / 100);
+
+function renderBillingSummary(year) {
+  const annual = state.billing.find((p) => p.year === year && p.quarter === 0);
+  $("#salesStrip").hidden = !annual;
+  if (!annual) return;
+  $("#salesHeading").textContent = `Facturación del taller · ${year}`;
+  $("#salesScope").textContent = `${annual.count} facturas de todos los clientes`;
+  $("#salesBase").textContent = amountInCents(annual.baseCents);
+  $("#salesTotal").textContent = amountInCents(annual.totalCents);
+}
+
+function appendPeriodRow(body, label, values) {
+  const row = body.insertRow();
+  const th = document.createElement("th");
+  th.scope = "row";
+  th.textContent = label;
+  row.append(th);
+  const headers = body.closest("table").tHead.rows[0].cells;
+  values.forEach((value, i) => {
+    const cell = row.insertCell();
+    cell.dataset.label = headers[i + 1].textContent;
+    cell.append(value);
+  });
+}
+
+function renderBilling(year) {
+  const quarters = $("#salesQuarters"), annual = $("#salesYear");
+  quarters.replaceChildren();
+  annual.replaceChildren();
+  const periods = state.billing.filter((p) => p.year === year);
+  $("#salesPanel").hidden = !periods.length;
+  $("#salesTitle").textContent = `Facturación del taller · ${year}`;
+  for (const p of periods) {
+    appendPeriodRow(p.quarter ? quarters : annual, p.quarter ? `${p.quarter}.º trimestre` : `Total ${year}`, [
+      formatInt.format(p.count), amountInCents(p.baseCents), amountInCents(p.vatCents),
+      amountInCents(p.surchargeCents), amountInCents(p.totalCents)
+    ]);
+  }
+}
+
+function supplyKind(row) {
+  if (row.nature.startsWith("Estimado")) return "estimate";
+  if (row.nature.includes("pendiente de completar factura")) return "notice";
+  return "invoice";
+}
+
+function renderUtilities(year) {
+  const totals = $("#utilitiesRows"), items = $("#utilityItems");
+  totals.replaceChildren();
+  items.replaceChildren();
+  const rows = expenseRowsForYear(year).filter((r) => Object.hasOwn(SUPPLY_EXPENSE_FIELDS, r.category));
+  $("#utilitiesPanel").hidden = !rows.length;
+  if (!rows.length) return;
+  $("#utilitiesTitle").textContent = `Suministros · ${year}`;
+  for (const category of Object.keys(SUPPLY_EXPENSE_FIELDS)) {
+    const entries = rows.filter((r) => r.category === category);
+    const months = new Set(entries.map((r) => r.month));
+    const amounts = { invoice: 0, notice: 0, estimate: 0 };
+    for (const r of entries) amounts[supplyKind(r)] += Math.round(r.amount * 100);
+    appendPeriodRow(totals, category, [
+      amountInCents(amounts.invoice), amountInCents(amounts.notice), amountInCents(amounts.estimate),
+      entries.length ? amountInCents(amounts.invoice + amounts.notice + amounts.estimate) : "—",
+      `${months.size} de 12`
+    ]);
+  }
+  $("#utilityCoverage").textContent = "Los avisos incluyen cargos y abonos con importe confirmado, pendientes del documento. Los meses sin datos quedan fuera del total.";
+  rows.sort((a, b) => b.month.localeCompare(a.month));
+  for (const r of rows) {
+    const kind = supplyKind(r);
+    const source = kind === "estimate" ? "Estimación" : kind === "notice"
+      ? (r.amount < 0 ? "Abono por correo" : "Aviso por correo")
+      : (r.nature.startsWith("Prorrateado") ? "Prorrateo" : "Factura");
+    let documentLink = "—";
+    if (r.documentUrl) {
+      documentLink = document.createElement("a");
+      documentLink.href = r.documentUrl;
+      documentLink.target = "_blank";
+      documentLink.rel = "noopener noreferrer";
+      documentLink.textContent = "Abrir PDF";
+    }
+    const month = new Date(year, expenseMonthIndex(r), 1).toLocaleString("es-ES", { month: "long" });
+    appendPeriodRow(items, month, [r.category, source, euroAmount.format(r.amount), documentLink]);
+  }
+}
+
 function expenseLedgerForYear(year) {
   const rows = expenseRowsForYear(year);
   const totals = new Map();
@@ -1477,9 +1568,11 @@ function importedExpenseLabel(category, ledger) {
   const kinds = ledger.nature.get(category);
   if (!kinds?.size) return "";
   const sourceBacked = (kinds.get("Factura real") || 0) + (kinds.get("Prorrateado de factura real") || 0);
+  const notices = ledger.rows.filter((row) => row.category === category && supplyKind(row) === "notice").length;
   const estimated = kinds.get("Estimado · media disponible") || 0;
   const parts = [];
   if (sourceBacked) parts.push(`${sourceBacked} meses con factura`);
+  if (notices) parts.push(`${notices} avisos con importe`);
   if (estimated) parts.push(`${estimated} meses estimados`);
   return parts.join(" · ");
 }
@@ -1811,8 +1904,9 @@ function syncImportedSupplyInputs(finance) {
 
 function ledgerDescription(finance) {
   if (!finance.ledger.rows.length) return "Sin gastos importados todavía: los campos de suministro siguen siendo una referencia local.";
-  const factured = finance.ledger.rows.filter((row) => row.nature !== "Estimado · media disponible").length;
-  const estimated = finance.ledger.rows.length - factured;
+  const notices = finance.ledger.rows.filter((row) => supplyKind(row) === "notice").length;
+  const estimated = finance.ledger.rows.filter((row) => supplyKind(row) === "estimate").length;
+  const factured = finance.ledger.rows.length - estimated - notices;
   const supplierRows = expenseRowsForYear(finance.reportYear);
   const stockNet = supplierRows
     .filter(isSupplierStockExpense)
@@ -1820,7 +1914,7 @@ function ledgerDescription(finance) {
   const pending = supplierRows
     .filter(isSupplierPendingExpense)
     .reduce((total, expense) => total + expense.amount, 0);
-  return `Libro maestro: ${factured} registros respaldados por factura/prorrateo y ${estimated} estimados. Los gastos generales reales entran en el resultado; coste directo sustituye estimación. Stock neto ${formatMoney(stockNet)} y pendientes ${formatMoney(pending)} se muestran aparte y no alteran el beneficio hasta consumo/vinculación validada.`;
+  return `El maestro recoge ${factured} registros con factura o prorrateo, ${notices} avisos y ${estimated} estimaciones. El coste directo sustituye a la estimación. Las existencias netas (${euroAmount.format(stockNet)}) y las compras sin asignar (${euroAmount.format(pending)}) quedan fuera del margen hasta confirmar su uso.`;
 }
 
 function supplierExpensesForYear(year) {
@@ -1865,7 +1959,7 @@ function renderSupplierExpenses(year) {
       expense.category.replace(/^(Compra|Abono) proveedor ·\s*/i, ""),
       expense.reference || "—",
       status,
-      formatMoney(expense.amount)
+      euroAmount.format(expense.amount)
     ];
     plainValues.forEach((value, index) => {
       const td = document.createElement("td");
@@ -1902,7 +1996,7 @@ function renderSupplierExpenses(year) {
     const amount = rows.reduce((sum, expense) => sum + expense.amount, 0);
     const invoices = rows.filter(isSupplierExpense).length;
     const credits = rows.filter(isSupplierCredit).length;
-    total.textContent = `${formatMoney(amount)} netos · ${invoices} ${invoices === 1 ? "factura" : "facturas"}${credits ? ` · ${credits} ${credits === 1 ? "abono" : "abonos"}` : ""}`;
+    total.textContent = `${euroAmount.format(amount)} netos · ${invoices} ${invoices === 1 ? "factura" : "facturas"}${credits ? ` · ${credits} ${credits === 1 ? "abono" : "abonos"}` : ""}`;
   }
 }
 
@@ -1924,6 +2018,8 @@ function renderFinance() {
   $("#financeFlowStatus").textContent = state.connected
     ? `${rows.length} trabajos · ${finance.recordedIncomeRows} importes de estadillo · ${finance.ledger.rows.length ? "gastos maestro" : "gastos pendientes"} · año ${$("#financeYear").value}`
     : "Actualizando pedidos";
+  renderBilling(year);
+  renderUtilities(year);
   renderEstadilloLedger(year);
   renderSupplierExpenses(year);
   drawFinancialSummaryChart(performanceSeries(year, granularity));
@@ -2068,6 +2164,7 @@ function refreshPublicFeed() {
       if (!payload || !Array.isArray(payload.records)) throw new Error("Respuesta no válida");
       state.rows = mapPublicRows(payload.records);
       state.expenses = mapPublicExpenses(payload.expenses);
+      state.billing = Array.isArray(payload.billing) ? payload.billing : [];
       state.movements = mapPublicMovements(payload.movements);
       state.summary = makeSummary(state.rows);
       state.generatedAt = text(payload.generatedAt) || new Date().toISOString();
@@ -2127,6 +2224,11 @@ function init() {
   $$("[data-view-target]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.viewTarget)));
   $("#mobileMenu").addEventListener("click", () => $(".sidebar").classList.toggle("open"));
   $("#refreshData").addEventListener("click", refreshPublicFeed);
+  $("#salesDetails").addEventListener("click", () => {
+    $("#financeYear").value = String(selectedSummaryYear());
+    switchView("finance");
+    requestAnimationFrame(() => $("#salesTitle").focus());
+  });
   $("#yearFilter").addEventListener("change", renderProduction); $("#modelFilter").addEventListener("change", renderProduction);
   $("#summaryYear").addEventListener("change", renderSummary);
   $("#summaryGranularity").addEventListener("change", renderSummary);

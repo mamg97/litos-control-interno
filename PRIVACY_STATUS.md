@@ -1,6 +1,15 @@
 # LITOS privacy status
 
-Updated: 2026-12-29
+Updated: 2026-12-30
+
+## Workshop billing
+
+The optional v12 `billing` series contains integer period totals only. Quarter
+zero is the independent annual total. The exporter reads only the first eight
+columns of the private register and drops all invoice numbers, dates and status
+fields before serialization. It rejects unexpected keys and nonnumeric values.
+Never publish the source file, its link, invoice-level sales or customer splits.
+The existing expense document links remain subject to the Drive checks below.
 
 ## Public labels and restricted files
 
