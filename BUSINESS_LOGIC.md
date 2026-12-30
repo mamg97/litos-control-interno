@@ -1,10 +1,34 @@
 # LITOS business logic
 
-Updated: 2026-09-20
+Updated: 2026-12-30
 
 This file records business semantics that must survive future code changes and conversation handoffs.
 
 ## 1. Operational master
+
+### Workshop sales register
+
+The private `Facturación taller` tab is sourced exclusively from the sales
+worksheet of the workshop book. Use all customers and the invoice issue date.
+The other worksheets in that book are out of date. Preserve original precision
+for base, VAT, equivalence surcharge and total. Combine continuation lines
+with their invoice, use one row per fiscal year and invoice number, and check
+the four period totals before importing. A dated replacement takes precedence
+over an earlier invoice with the same number. Missing amounts stay blank with
+status `Pendiente` and do not enter counts or totals. Check unusual dates against
+the issued document and record corrections in the private observation column.
+
+The public annual and quarterly amounts are rounded once per period in cents.
+The annual line is calculated independently of the rounded quarters. Never
+add this series to order revenue, the running account, payments or projections.
+The order-based margin remains an operational estimate. The register alone
+cannot establish filing status or settlement. The current import is a snapshot.
+
+Net utility notices with a confirmed amount enter `Gastos` once, with credits
+negative. Keep the date of receipt in the private evidence field. Leave the
+invoice date blank until verified. Complete the same row when a PDF arrives.
+An availability notice without an amount cannot replace an estimate. Use only
+one service month when counting a charge and credit in that same month.
 
 `PEDIDOS M.S.` is the private source of truth for orders.
 

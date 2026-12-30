@@ -1,6 +1,17 @@
 # LITOS project context
 
-Updated: 2026-12-20
+Updated: 2026-12-30
+
+## Workshop register and supplier review (2026-12-30)
+
+The private sales register adds a separate all-customer series to Summary
+and Finance. The scheduled build reads the master after a reviewed import.
+There is no live link to the workshop desktop. The operational order and
+running-account calculations remain independent. Check the issued documents
+for open references before the next import. Both workshop mailboxes have
+been reviewed for 2026 supplies. The outstanding water notice has no verified
+total. Keep estimates and missing months identifiable until the bill arrives.
+See BUSINESS_LOGIC.md for inclusion, rounding and credit rules.
 
 ## M7 publication recovery (2026-12-20)
 

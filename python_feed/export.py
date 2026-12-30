@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from feed import build_payload, build_sheets_service, payload_hash
+from billing import validate_billing
 from public_labels import public_link, public_text
 
 EXPENSE_KEYS = frozenset({"month", "category", "amount", "nature", "source", "invoiceDate", "reference", "emailEvidence", "folderUrl", "documentUrl"})
@@ -122,6 +123,7 @@ def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "generatedAt": payload.get("generatedAt"),
         "records": sanitized_records,
         "expenses": sanitized_expenses,
+        "billing": payload.get("billing", []),
         "movements": sanitized_movements,
     }
     assert_public_payload_safe(sanitized)
@@ -143,6 +145,7 @@ def _walk_non_document_values(value: Any, *, parent_key: str | None = None):
 
 
 def assert_public_payload_safe(payload: dict[str, Any]) -> None:
+    validate_billing(payload.get("billing", []))
     _assert_no_direct_identifiers(payload)
     records = payload.get("records", []) or []
     for index, record in enumerate(records):

@@ -29,6 +29,7 @@ function applyPublicPayload(payload) {
   if (!payload || !Array.isArray(payload.records)) throw new Error("Respuesta no válida");
   state.rows = mapPublicRows(payload.records);
   state.expenses = mapPublicExpenses(payload.expenses);
+  state.billing = Array.isArray(payload.billing) ? payload.billing : [];
   state.movements = mapPublicMovements(payload.movements);
   state.summary = makeSummary(state.rows);
   state.generatedAt = text(payload.generatedAt) || new Date().toISOString();

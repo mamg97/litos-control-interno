@@ -6,6 +6,59 @@ import unittest
 from unittest.mock import patch
 
 from export import assert_public_payload_safe, sanitize_public_payload
+from billing import SALES_HEADERS, aggregate_billing
+from feed import payload_hash
+
+
+class BillingTests(unittest.TestCase):
+    def setUp(self):
+        self.sale = [2026, 301, 46030, 30, 6.30, 1.56, 37.86, "Registrada"]
+
+    def test_quarterly_sales_do_not_become_orders_or_movements(self):
+        periods = aggregate_billing([
+            SALES_HEADERS, self.sale,
+            [2026, 302, 46140, 100, 21, 0, 121, "Registrada"],
+            [2026, 303, "", "", "", "", "", "Pendiente"],
+        ])
+        self.assertEqual([(p["quarter"], p["count"]) for p in periods], [(0, 2), (1, 1), (2, 1)])
+        self.assertEqual(periods[0]["totalCents"], 15886)
+        self.assertEqual(periods[0]["surchargeCents"], 156)
+        safe = sanitize_public_payload({"billing": periods})
+        self.assertFalse(safe["records"] or safe["movements"] or safe["expenses"])
+        self.assertNotEqual(payload_hash(safe), payload_hash(dict(safe, billing=[])))
+
+    def test_preserve_book_precision_until_period_close(self):
+        rows = [[2026, i, 46030, 20.02, 4.2042, 0, 24.2242, "Registrada"] for i in (1, 2)]
+        annual, quarter = aggregate_billing([SALES_HEADERS, *rows])
+        self.assertEqual(annual["totalCents"], 4845)
+        self.assertEqual(quarter["vatCents"], 841)
+
+    def test_invalid_or_duplicate_source_is_rejected(self):
+        for field, value in [(0, 2025), (1, "private"), (2, 31), (3, ""), (4, True),
+                             (5, float("nan")), (6, 999), (7, "Pendiente")]:
+            row = self.sale.copy()
+            row[field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                aggregate_billing([SALES_HEADERS, row])
+        with self.assertRaises(RuntimeError):
+            aggregate_billing([SALES_HEADERS, self.sale, self.sale])
+
+    def test_no_detail_or_unbalanced_amounts_in_public_billing(self):
+        annual, quarter = aggregate_billing([SALES_HEADERS, self.sale])
+        for change in ({"note": "PRIVATE"}, {"customer": 1}, {"count": "1"}, {"count": 2},
+                       {"totalCents": 2000}, {"quarter": 5}, {"baseCents": False}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                sanitize_public_payload({"billing": [annual, {**quarter, **change}]})
+        with self.assertRaises(RuntimeError):
+            assert_public_payload_safe({"billing": [annual, quarter, quarter]})
+
+    def test_notice_credit_stays_negative_without_exposing_mail(self):
+        raw = {"amount": -50.04, "month": "2026-03", "category": "Electricidad",
+               "nature": "Abono real · pendiente de completar factura", "emailEvidence": "PRIVATE"}
+        out = sanitize_public_payload({"expenses": [raw]})["expenses"][0]
+        self.assertEqual(out["amount"], raw["amount"])
+        self.assertEqual(out["nature"], raw["nature"])
+        self.assertNotIn("PRIVATE", json.dumps(out))
 
 
 class PublicExpensePrivacyTests(unittest.TestCase):
